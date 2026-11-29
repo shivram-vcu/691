@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grocery Store Dataset — Human Classification Study</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --surface: #ffffff;
+        --border: #d8dee6;
+        --text: #18202c;
+        --muted: #5a6678;
+        --accent: #2554c7;
+        --accent-soft: #eaf0ff;
+        --ok: #157347;
+        --ok-bg: #e7f6ee;
+        --warn: #9a6700;
+        --warn-bg: #fff5d6;
+        --err: #b42318;
+        --err-bg: #fdecec;
+        --radius: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.45;
+      }
+
+      header.app-header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0.9rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      header.app-header h1 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      header.app-header p {
+        margin: 0.1rem 0 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      main {
+        max-width: 1180px;
+        margin: 1.5rem auto;
+        padding: 0 1.25rem 3rem;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem 1.5rem;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Setup Form */
+      .setup-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+      }
+
+      label.field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      label.field small {
+        font-weight: 400;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      input[type="search"],
+      input[type="url"],
+      select {
+        font: inherit;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #fff;
+        color: var(--text);
+      }
+
+      input:focus,
+      select:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      .check-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        font-size: 0.9rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 1.25rem;
+      }
+
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 0.55rem 1rem;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        transition:
+          background 0.12s,
+          border-color 0.12s;
+      }
+
+      button:hover:not(:disabled) {
+        background: #eef2f7;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      button.primary:hover:not(:disabled) {
+        background: #1d44a8;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .error-banner {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        background: var(--err-bg);
+        color: var(--err);
+        border: 1px solid #f5c2c0;
+        font-size: 0.9rem;
+      }
+
+      /* Preloader */
+      #loading-view {
+        max-width: 560px;
+        margin: 2rem auto;
+        text-align: center;
+      }
+
+      progress {
+        width: 100%;
+        height: 14px;
+        margin: 0.75rem 0;
+        accent-color: var(--accent);
+      }
+
+      /* Trial Workspace */
+      .trial-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+        font-size: 0.9rem;
+      }
+
+      .trial-bar .meta {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        color: var(--muted);
+      }
+
+      .trial-layout {
+        display: grid;
+        grid-template-columns: minmax(280px, 370px) 1fr;
+        gap: 1.25rem;
+        align-items: start;
+      }
+
+      @media (max-width: 840px) {
+        .trial-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      figure.stimulus-card {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+
+      .image-stage {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        background: #11161f;
+        border-radius: 6px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+
+      .image-stage img,
+      .image-stage canvas {
+        max-width: 100%;
+        max-height: 100%;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .selected-box {
+        padding: 0.65rem 0.8rem;
+        border-radius: 6px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        font-size: 0.9rem;
+      }
+
+      .selected-box strong {
+        color: var(--accent);
+      }
+
+      /* Category Picker */
+      .picker-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .dept-tabs {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+      }
+
+      .dept-tabs button {
+        padding: 0.35rem 0.75rem;
+        font-size: 0.85rem;
+        border-radius: 999px;
+      }
+
+      .dept-tabs button[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      .category-browser {
+        max-height: 490px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.65rem;
+        background: var(--bg);
+      }
+
+      .coarse-group {
+        margin-bottom: 0.75rem;
+      }
+
+      .coarse-group:last-child {
+        margin-bottom: 0;
+      }
+
+      .coarse-title {
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        font-weight: 700;
+        margin: 0 0 0.35rem 0.15rem;
+      }
+
+      .fine-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+        gap: 0.35rem;
+      }
+
+      button.class-option {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        text-align: left;
+        padding: 0.42rem 0.55rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 5px;
+      }
+
+      button.class-option img.ref-thumb {
+        width: 26px;
+        height: 26px;
+        object-fit: cover;
+        border-radius: 3px;
+        flex-shrink: 0;
+        background: #eee;
+      }
+
+      button.class-option.focused {
+        outline: 2px solid var(--accent);
+        outline-offset: -1px;
+      }
+
+      button.class-option[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .shortcut-hint {
+        font-size: 0.78rem;
+        color: var(--muted);
+        margin-top: 0.45rem;
+      }
+
+      /* Report View */
+      .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+        border-bottom: 2px solid var(--text);
+        padding-bottom: 0.85rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .report-header h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.35rem;
+      }
+
+      .report-meta {
+        display: flex;
+        gap: 0.5rem 1.25rem;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .kpi {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.8rem 0.95rem;
+        background: var(--bg);
+      }
+
+      .kpi dt {
+        font-size: 0.78rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        font-weight: 600;
+      }
+
+      .kpi dd {
+        margin: 0.25rem 0 0;
+        font-size: 1.35rem;
+        font-weight: 700;
+      }
+
+      .kpi dd small {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      section.report-section {
+        margin-top: 1.5rem;
+      }
+
+      section.report-section h3 {
+        margin: 0 0 0.6rem;
+        font-size: 1rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+      }
+
+      th,
+      td {
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      th {
+        background: var(--bg);
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+      }
+
+      td.num,
+      th.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 0.15rem 0.48rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .badge.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .badge.coarse {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .badge.err {
+        background: var(--err-bg);
+        color: var(--err);
+      }
+
+      details.detail-log {
+        margin-top: 1.5rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        background: var(--surface);
+      }
+
+      details.detail-log summary {
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.95rem;
+        user-select: none;
+      }
+
+      .detail-toolbar {
+        display: flex;
+        gap: 0.5rem;
+        margin: 0.85rem 0 0.65rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .detail-toolbar button[aria-pressed="true"] {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .log-thumb {
+        width: 38px;
+        height: 38px;
+        object-fit: cover;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        vertical-align: middle;
+        margin-right: 0.45rem;
+        background: #111;
+      }
+
+      /* Print Layout (Cmd+P / Ctrl+P) */
+      @media print {
+        @page {
+          margin: 0.55in;
+        }
+
+        body {
+          background: #fff;
+          color: #000;
+          font-size: 10pt;
+        }
+
+        header.app-header,
+        .no-print {
+          display: none !important;
+        }
+
+        main {
+          max-width: none;
+          margin: 0;
+          padding: 0;
+        }
+
+        .card,
+        details.detail-log {
+          border: none;
+          padding: 0;
+        }
+
+        .kpi-grid {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 0.45rem;
+        }
+
+        .kpi {
+          background: #fff;
+          border: 1px solid #999;
+          padding: 0.45rem 0.6rem;
+          break-inside: avoid;
+        }
+
+        .kpi dd {
+          font-size: 12pt;
+        }
+
+        section.report-section {
+          break-inside: avoid-page;
+        }
+
+        thead {
+          display: table-header-group;
+        }
+        tr {
+          break-inside: avoid;
+        }
+
+        th {
+          background: #f0f0f0 !important;
+          color: #000;
+          border-bottom: 1.5px solid #333;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .badge {
+          border: 1px solid currentColor;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .log-thumb {
+          width: 28px;
+          height: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <h1>Grocery Store Dataset — Human Classification Study</h1>
+        <p>
+          Stateless viewer for collecting human accuracy and response-time
+          judgments (81 fine-grained classes)
+        </p>
+      </div>
+      <div id="header-status" style="font-size: 0.85rem; color: var(--muted)">
+        Ready
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. SETUP VIEW -->
+      <section id="setup-view" class="card" aria-labelledby="setup-heading">
+        <h2 id="setup-heading" style="margin: 0">
+          Configure Classification Run
+        </h2>
+        <p style="margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem">
+          Samples images deterministically using your seed and pre-loads them
+          before starting so network latency does not affect response times.
+        </p>
+
+        <form id="setup-form">
+          <div class="setup-grid">
+            <label class="field">
+              Participant / Run ID
+              <input
+                type="text"
+                id="participant-id"
+                value="P01"
+                placeholder="e.g., P01-clean"
+              />
+              <small>Included on the printed report and CSV export.</small>
+            </label>
+
+            <label class="field">
+              Random Seed
+              <input type="text" id="seed-input" value="42" required />
+              <small
+                >Same seed + split + count produces the exact same
+                sample.</small
+              >
+            </label>
+
+            <label class="field">
+              Number of Images
+              <input
+                type="number"
+                id="sample-count"
+                min="1"
+                max="500"
+                value="25"
+                required
+              />
+              <small
+                >Use 10–25 for a quick test, or 200–300 for a full study.</small
+              >
+            </label>
+
+            <label class="field">
+              Dataset Split
+              <select id="split-select">
+                <option value="test" selected>Test set (2,485 images)</option>
+                <option value="val">Validation set (296 images)</option>
+                <option value="train">Training set (2,640 images)</option>
+              </select>
+              <small>Matches GroceryStoreDataset split files.</small>
+            </label>
+
+            <label class="field">
+              Image Condition Mode
+              <select id="condition-mode">
+                <option value="clean" selected>Clean images only</option>
+                <option value="mixed">
+                  Mixed (Clean + 6 corruptions, Sev. 1–5)
+                </option>
+              </select>
+              <small
+                >Mixed mode deterministically applies blur, noise, low light,
+                occlusion, or rotation.</small
+              >
+            </label>
+
+            <label class="field">
+              Dataset Base URL
+              <input
+                type="url"
+                id="base-url"
+                value="https://raw.githubusercontent.com/marcusklasson/GroceryStoreDataset/master/dataset/"
+                required
+              />
+              <small
+                >Use GitHub raw URL or a local server (e.g.
+                <code>./dataset/</code>).</small
+              >
+            </label>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="show-thumbs" checked />
+            Show iconic reference thumbnails in category picker (helps identify
+            unfamiliar product brands)
+          </label>
+
+          <div class="actions">
+            <button type="submit" class="primary">
+              Pre-load Sample &amp; Start Run
+            </button>
+            <button type="button" id="random-seed-btn">
+              Generate Random Seed
+            </button>
+          </div>
+
+          <div id="setup-error" class="error-banner hidden" role="alert"></div>
+        </form>
+      </section>
+
+      <!-- 2. PRE-LOADING VIEW -->
+      <section id="loading-view" class="card hidden" aria-live="polite">
+        <h2 style="margin: 0 0 0.35rem">Pre-loading Sampled Images…</h2>
+        <p
+          id="loading-status"
+          style="margin: 0; color: var(--muted); font-size: 0.9rem"
+        >
+          Fetching dataset metadata…
+        </p>
+        <progress id="loading-progress" value="0" max="100"></progress>
+        <div class="actions" style="justify-content: center">
+          <button type="button" id="cancel-load-btn">Cancel</button>
+        </div>
+      </section>
+
+      <!-- 3. CLASSIFICATION TRIAL VIEW -->
+      <section
+        id="trial-view"
+        class="hidden"
+        aria-label="Image classification task"
+      >
+        <div class="trial-bar">
+          <div class="meta">
+            <strong id="trial-counter" style="color: var(--text)"
+              >Image 1 of 25</strong
+            >
+            <span id="trial-seed-label"></span>
+            <span id="trial-timer" style="font-variant-numeric: tabular-nums"
+              >0.0 s</span
+            >
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center">
+            <progress
+              id="trial-progress"
+              value="0"
+              max="1"
+              style="width: 140px; margin: 0"
+            ></progress>
+            <button
+              type="button"
+              id="finish-early-btn"
+              style="padding: 0.3rem 0.65rem; font-size: 0.82rem"
+            >
+              Finish Early
+            </button>
+          </div>
+        </div>
+
+        <div class="trial-layout">
+          <!-- Stimulus Image Column -->
+          <figure class="card stimulus-card">
+            <div class="image-stage" id="image-stage">
+              <img id="stimulus-img" alt="Grocery product to classify" />
+              <canvas
+                id="stimulus-canvas"
+                width="224"
+                height="224"
+                class="hidden"
+              ></canvas>
+            </div>
+            <figcaption
+              id="stimulus-caption"
+              style="font-size: 0.8rem; color: var(--muted); text-align: center"
+            ></figcaption>
+
+            <div class="selected-box">
+              Selected class: <strong id="selected-label">None</strong>
+            </div>
+
+            <button type="button" id="next-trial-btn" class="primary" disabled>
+              Confirm &amp; Next →
+            </button>
+          </figure>
+
+          <!-- Category Selector Column -->
+          <section class="card" aria-label="Category selection">
+            <div class="picker-controls">
+              <input
+                type="search"
+                id="category-search"
+                placeholder="Search 81 classes (e.g., Granny Smith, Milk, Tomato, Oatly)…"
+                autocomplete="off"
+              />
+              <div
+                class="dept-tabs"
+                id="dept-tabs"
+                role="group"
+                aria-label="Filter by department"
+              ></div>
+            </div>
+
+            <div
+              class="category-browser"
+              id="category-browser"
+              role="listbox"
+              aria-label="Grocery classes"
+            ></div>
+
+            <p class="shortcut-hint">
+              Tip: Type to filter, use <strong>↑ / ↓</strong> to move,
+              <strong>Enter</strong> to select, and
+              <strong>Shift+Enter</strong> (or click button) to submit.
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <!-- 4. FINAL REPORT VIEW (PRINTABLE VIA CMD+P) -->
+      <article
+        id="report-view"
+        class="card hidden"
+        aria-labelledby="report-title"
+      >
+        <div class="report-header">
+          <div>
+            <h2 id="report-title">Human Image Classification Report</h2>
+            <div class="report-meta" id="report-meta"></div>
+          </div>
+          <div class="actions no-print" style="margin-top: 0">
+            <button type="button" id="print-btn" class="primary">
+              Print Report (⌘P)
+            </button>
+            <button type="button" id="csv-btn">Download CSV</button>
+            <button type="button" id="new-run-btn">New Run</button>
+          </div>
+        </div>
+
+        <dl class="kpi-grid" id="kpi-grid"></dl>
+
+        <section class="report-section">
+          <h3>Breakdown by Department</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th class="num">Images</th>
+                <th class="num">Fine Acc.</th>
+                <th class="num">Coarse Acc.</th>
+                <th class="num">Mean Time</th>
+                <th class="num">Median Time</th>
+              </tr>
+            </thead>
+            <tbody id="dept-breakdown-body"></tbody>
+          </table>
+        </section>
+
+        <section class="report-section hidden" id="condition-breakdown-section">
+          <h3>Breakdown by Corruption Condition</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Condition</th>
+                <th class="num">Images</th>
+                <th class="num">Fine Acc.</th>
+                <th class="num">Coarse Acc.</th>
+                <th class="num">Mean Time</th>
+                <th class="num">Median Time</th>
+              </tr>
+            </thead>
+            <tbody id="condition-breakdown-body"></tbody>
+          </table>
+        </section>
+
+        <details class="detail-log" id="detail-log">
+          <summary id="detail-summary">
+            Detailed Per-Image Results &amp; Mistakes
+          </summary>
+          <div class="detail-toolbar no-print">
+            <span style="font-size: 0.84rem; color: var(--muted)">Filter:</span>
+            <button
+              type="button"
+              id="filter-all-btn"
+              aria-pressed="true"
+              style="padding: 0.3rem 0.65rem; font-size: 0.82rem"
+            >
+              All Images
+            </button>
+            <button
+              type="button"
+              id="filter-err-btn"
+              aria-pressed="false"
+              style="padding: 0.3rem 0.65rem; font-size: 0.82rem"
+            >
+              Mistakes Only
+            </button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>Image</th>
+                <th>Condition</th>
+                <th>Ground Truth</th>
+                <th>Human Selection</th>
+                <th>Outcome</th>
+                <th class="num">Time (s)</th>
+              </tr>
+            </thead>
+            <tbody id="detail-table-body"></tbody>
+          </table>
+        </details>
+      </article>
+    </main>
+
+    <script>
+      (() => {
+        // ---------- Deterministic PRNG (FNV-1a + Mulberry32) ----------
+        function hashSeed(str) {
+          let h = 2166136261 >>> 0;
+          for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          return h >>> 0;
+        }
+
+        function mulberry32(seed) {
+          let a = seed >>> 0;
+          return () => {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function shuffle(arr, rng) {
+          const copy = arr.slice();
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        }
+
+        // ---------- Corruption Generator (Matches Midterm Report: 6 types x 5 severities) ----------
+        const CORRUPTION_TYPES = [
+          "Gaussian blur",
+          "Motion blur",
+          "Low light",
+          "Gaussian noise",
+          "Occlusion",
+          "Rotation",
+        ];
+
+        function renderCorruptedToCanvas(img, canvas, condition, seedInt) {
+          const S = 224;
+          canvas.width = S;
+          canvas.height = S;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          const rng = mulberry32(seedInt);
+          const sev = condition.severity;
+
+          ctx.save();
+          ctx.filter = "none";
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, S, S);
+
+          if (condition.type === "Clean") {
+            ctx.drawImage(img, 0, 0, S, S);
+          } else if (condition.type === "Gaussian blur") {
+            const px = [1.0, 2.0, 3.2, 4.6, 6.2][sev - 1];
+            ctx.filter = `blur(${px}px)`;
+            ctx.drawImage(img, 0, 0, S, S);
+          } else if (condition.type === "Low light") {
+            const br = [0.65, 0.48, 0.34, 0.22, 0.13][sev - 1];
+            ctx.filter = `brightness(${br})`;
+            ctx.drawImage(img, 0, 0, S, S);
+          } else if (condition.type === "Rotation") {
+            const deg =
+              [18, 38, 65, 100, 145][sev - 1] * (rng() < 0.5 ? -1 : 1);
+            ctx.translate(S / 2, S / 2);
+            ctx.rotate((deg * Math.PI) / 180);
+            ctx.drawImage(img, -S / 2, -S / 2, S, S);
+          } else if (condition.type === "Motion blur") {
+            const dist = [5, 10, 16, 22, 30][sev - 1];
+            const steps = 11;
+            const angle = rng() * Math.PI;
+            const dx = Math.cos(angle) * dist;
+            const dy = Math.sin(angle) * dist;
+            ctx.globalAlpha = 1 / steps;
+            for (let i = 0; i < steps; i++) {
+              const t = i / (steps - 1) - 0.5;
+              ctx.drawImage(img, t * dx, t * dy, S, S);
+            }
+          } else if (condition.type === "Occlusion") {
+            ctx.drawImage(img, 0, 0, S, S);
+            const frac = [0.24, 0.35, 0.47, 0.58, 0.68][sev - 1];
+            const box = Math.round(S * frac);
+            const x = Math.floor(rng() * (S - box));
+            const y = Math.floor(rng() * (S - box));
+            ctx.fillStyle = "#000";
+            ctx.fillRect(x, y, box, box);
+          } else if (condition.type === "Gaussian noise") {
+            ctx.drawImage(img, 0, 0, S, S);
+            const sigma = [18, 34, 52, 74, 98][sev - 1];
+            const imgData = ctx.getImageData(0, 0, S, S);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const u1 = Math.max(1e-7, rng());
+              const u2 = rng();
+              const z0 =
+                Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+              const z1 =
+                Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2);
+              const z2 = (z0 + z1) * 0.707;
+              d[i] = Math.min(255, Math.max(0, d[i] + z0 * sigma));
+              d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + z1 * sigma));
+              d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + z2 * sigma));
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+          ctx.restore();
+        }
+
+        // ---------- State ----------
+        const state = {
+          config: null,
+          classes: [], // [{ id, name, displayName, coarseId, coarseName, dept, iconicUrl }]
+          classById: new Map(),
+          departments: [],
+          samples: [], // [{ path, url, trueFineId, trueCoarseId, condition, seedInt, img }]
+          results: [], // [{ index, sample, predFineId, predCoarseId, fineCorrect, coarseCorrect, rtMs }]
+          currentIdx: 0,
+          selectedFineId: null,
+          activeDept: "All",
+          focusedIdx: -1,
+          trialStartMs: 0,
+          timerHandle: null,
+          abortLoad: false,
+          detailFilter: "all",
+        };
+
+        // ---------- DOM References ----------
+        const $ = (id) => document.getElementById(id);
+        const views = {
+          setup: $("setup-view"),
+          loading: $("loading-view"),
+          trial: $("trial-view"),
+          report: $("report-view"),
+        };
+
+        function showView(name) {
+          Object.entries(views).forEach(([k, el]) =>
+            el.classList.toggle("hidden", k !== name),
+          );
+        }
+
+        function esc(str) {
+          return String(str).replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        }
+
+        function cleanName(raw) {
+          return raw.replace(/-/g, " ").trim();
+        }
+
+        function formatSec(ms) {
+          return (ms / 1000).toFixed(2);
+        }
+
+        function median(nums) {
+          if (!nums.length) return 0;
+          const s = nums.slice().sort((a, b) => a - b);
+          const m = Math.floor(s.length / 2);
+          return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+        }
+
+        function mean(nums) {
+          return nums.length
+            ? nums.reduce((a, b) => a + b, 0) / nums.length
+            : 0;
+        }
+
+        // ---------- Dataset Parsing & Pre-loading ----------
+        async function fetchTextWithFallback(baseUrl, relativePath) {
+          const url = baseUrl + relativePath;
+          const res = await fetch(url);
+          if (res.ok) return { text: await res.text(), resolvedBase: baseUrl };
+
+          // Fallback if GitHub default branch is main instead of master
+          if (baseUrl.includes("/master/")) {
+            const altBase = baseUrl.replace("/master/", "/main/");
+            const altRes = await fetch(altBase + relativePath);
+            if (altRes.ok)
+              return { text: await altRes.text(), resolvedBase: altBase };
+          }
+          throw new Error(`HTTP ${res.status} while fetching ${url}`);
+        }
+
+        function parseClassesCsv(csvText, baseUrl) {
+          const lines = csvText
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+          const list = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(",").map((c) => c.trim());
+            if (cols.length < 5) continue;
+            const [rawName, idStr, rawCoarse, coarseIdStr, iconicRaw] = cols;
+            const id = parseInt(idStr, 10);
+            const coarseId = parseInt(coarseIdStr, 10);
+            if (Number.isNaN(id)) continue;
+
+            const iconicPath = (iconicRaw || "").replace(/^\/+/, "");
+            const parts = iconicPath.split("/");
+            // iconic-images-and-descriptions/<Department>/...
+            const dept = parts.length > 1 ? parts[1] : "Other";
+
+            list.push({
+              id,
+              name: rawName,
+              displayName: cleanName(rawName),
+              coarseId,
+              coarseName: cleanName(rawCoarse),
+              dept,
+              iconicUrl: iconicPath ? baseUrl + iconicPath : "",
+            });
+          }
+          list.sort(
+            (a, b) =>
+              a.dept.localeCompare(b.dept) ||
+              a.coarseName.localeCompare(b.coarseName) ||
+              a.displayName.localeCompare(b.displayName),
+          );
+          return list;
+        }
+
+        function parseSplitTxt(txt, baseUrl) {
+          const lines = txt
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+          const items = [];
+          for (const line of lines) {
+            const parts = line.split(",").map((p) => p.trim());
+            if (parts.length < 3) continue;
+            const relPath = parts[0].replace(/^\/+/, "");
+            const fineId = parseInt(parts[1], 10);
+            const coarseId = parseInt(parts[2], 10);
+            if (!Number.isNaN(fineId)) {
+              items.push({
+                path: relPath,
+                filename: relPath.split("/").pop(),
+                url: baseUrl + relPath,
+                trueFineId: fineId,
+                trueCoarseId: coarseId,
+              });
+            }
+          }
+          return items;
+        }
+
+        function assignConditions(samples, mode, rng) {
+          if (mode === "clean") {
+            return samples.map((s, idx) => ({
+              ...s,
+              condition: { type: "Clean", severity: 0, label: "Clean" },
+              seedInt: Math.floor(rng() * 1e9) + idx,
+            }));
+          }
+          // Balanced mix: ~1/7 Clean + 6/7 across the 6 corruption types, severities 1-5
+          const pool = [];
+          for (let i = 0; i < samples.length; i++) {
+            const slot = i % 7;
+            if (slot === 0) {
+              pool.push({ type: "Clean", severity: 0, label: "Clean" });
+            } else {
+              const type = CORRUPTION_TYPES[slot - 1];
+              const severity = (Math.floor(i / 7) % 5) + 1;
+              pool.push({ type, severity, label: `${type} (S${severity})` });
+            }
+          }
+          const shuffledConds = shuffle(pool, rng);
+          return samples.map((s, idx) => ({
+            ...s,
+            condition: shuffledConds[idx],
+            seedInt: Math.floor(rng() * 1e9) + idx,
+          }));
+        }
+
+        function loadImage(url, useCors) {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            if (useCors) img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error(`Failed to load ${url}`));
+            img.src = url;
+          });
+        }
+
+        async function preloadSamples(samples, needCanvasCors) {
+          const progress = $("loading-progress");
+          const status = $("loading-status");
+          progress.max = samples.length;
+          progress.value = 0;
+
+          let completed = 0;
+          let failed = 0;
+          const concurrency = 8;
+          let cursor = 0;
+
+          async function worker() {
+            while (cursor < samples.length && !state.abortLoad) {
+              const idx = cursor++;
+              const item = samples[idx];
+              try {
+                item.img = await loadImage(item.url, needCanvasCors);
+                item.corsOk = needCanvasCors;
+              } catch {
+                try {
+                  // Retry without CORS if server omits ACAO headers
+                  item.img = await loadImage(item.url, false);
+                  item.corsOk = false;
+                } catch {
+                  item.img = null;
+                  failed++;
+                }
+              }
+              completed++;
+              progress.value = completed;
+              status.textContent = `Pre-loaded ${completed} / ${samples.length} images${failed ? ` (${failed} failed)` : ""}…`;
+            }
+          }
+
+          await Promise.all(
+            Array.from(
+              { length: Math.min(concurrency, samples.length) },
+              worker,
+            ),
+          );
+          return samples.filter((s) => s.img !== null);
+        }
+
+        // ---------- Category Picker UI ----------
+        function buildDeptTabs() {
+          const container = $("dept-tabs");
+          const counts = { All: state.classes.length };
+          state.classes.forEach((c) => {
+            counts[c.dept] = (counts[c.dept] || 0) + 1;
+          });
+          const tabs = ["All", ...state.departments];
+
+          container.innerHTML = tabs
+            .map(
+              (dept) => `
+          <button type="button" data-dept="${esc(dept)}" aria-pressed="${dept === state.activeDept}">
+            ${esc(dept)} (${counts[dept] || 0})
+          </button>
+        `,
+            )
+            .join("");
+
+          container.querySelectorAll("button").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.activeDept = btn.dataset.dept;
+              state.focusedIdx = -1;
+              container
+                .querySelectorAll("button")
+                .forEach((b) =>
+                  b.setAttribute("aria-pressed", String(b === btn)),
+                );
+              renderCategoryBrowser();
+            });
+          });
+        }
+
+        function getFilteredClasses() {
+          const q = $("category-search").value.trim().toLowerCase();
+          return state.classes.filter((c) => {
+            if (state.activeDept !== "All" && c.dept !== state.activeDept)
+              return false;
+            if (!q) return true;
+            return (
+              c.displayName.toLowerCase().includes(q) ||
+              c.coarseName.toLowerCase().includes(q) ||
+              c.dept.toLowerCase().includes(q)
+            );
+          });
+        }
+
+        function renderCategoryBrowser() {
+          const browser = $("category-browser");
+          const filtered = getFilteredClasses();
+          if (!filtered.length) {
+            browser.innerHTML = `<p style="margin:1rem;color:var(--muted);text-align:center;">No matching categories.</p>`;
+            return;
+          }
+
+          // Group by Coarse Class
+          const groups = new Map();
+          for (const cls of filtered) {
+            const key = `${cls.dept} › ${cls.coarseName}`;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(cls);
+          }
+
+          const showThumbs = state.config.showThumbs;
+          let html = "";
+          for (const [groupLabel, items] of groups) {
+            html += `<div class="coarse-group"><div class="coarse-title">${esc(groupLabel)}</div><div class="fine-grid">`;
+            for (const cls of items) {
+              const selected = cls.id === state.selectedFineId;
+              const thumb =
+                showThumbs && cls.iconicUrl
+                  ? `<img class="ref-thumb" src="${esc(cls.iconicUrl)}" alt="" loading="lazy">`
+                  : "";
+              html += `
+              <button type="button" class="class-option" role="option"
+                data-id="${cls.id}" aria-pressed="${selected}" aria-selected="${selected}">
+                ${thumb}<span>${esc(cls.displayName)}</span>
+              </button>`;
+            }
+            html += `</div></div>`;
+          }
+          browser.innerHTML = html;
+
+          const optionBtns = Array.from(
+            browser.querySelectorAll("button.class-option"),
+          );
+          optionBtns.forEach((btn, idx) => {
+            btn.addEventListener("click", () => {
+              selectClass(parseInt(btn.dataset.id, 10));
+              state.focusedIdx = idx;
+            });
+          });
+
+          if (state.focusedIdx >= optionBtns.length)
+            state.focusedIdx = optionBtns.length - 1;
+          applyKeyboardFocus(optionBtns);
+        }
+
+        function applyKeyboardFocus(optionBtns) {
+          optionBtns.forEach((b, i) =>
+            b.classList.toggle("focused", i === state.focusedIdx),
+          );
+          if (state.focusedIdx >= 0 && optionBtns[state.focusedIdx]) {
+            optionBtns[state.focusedIdx].scrollIntoView({ block: "nearest" });
+          }
+        }
+
+        function selectClass(fineId) {
+          state.selectedFineId = fineId;
+          const cls = state.classById.get(fineId);
+          $("selected-label").textContent = cls
+            ? `${cls.displayName} (${cls.coarseName} · ${cls.dept})`
+            : "None";
+          $("next-trial-btn").disabled = !cls;
+
+          $("category-browser")
+            .querySelectorAll("button.class-option")
+            .forEach((btn) => {
+              const isSel = parseInt(btn.dataset.id, 10) === fineId;
+              btn.setAttribute("aria-pressed", String(isSel));
+              btn.setAttribute("aria-selected", String(isSel));
+            });
+        }
+
+        // ---------- Trial Loop ----------
+        function renderTrial() {
+          const total = state.samples.length;
+          const idx = state.currentIdx;
+          const sample = state.samples[idx];
+
+          state.selectedFineId = null;
+          state.focusedIdx = -1;
+          $("selected-label").textContent = "None";
+          $("category-search").value = "";
+          $("next-trial-btn").disabled = true;
+          $("next-trial-btn").textContent =
+            idx === total - 1 ? "Submit Final Run ✓" : "Confirm & Next →";
+
+          $("trial-counter").textContent = `Image ${idx + 1} of ${total}`;
+          $("trial-seed-label").textContent = `Seed: ${state.config.seed}`;
+          $("trial-progress").max = total;
+          $("trial-progress").value = idx;
+          $("header-status").textContent = `In progress (${idx + 1}/${total})`;
+
+          const imgEl = $("stimulus-img");
+          const canvasEl = $("stimulus-canvas");
+
+          const useCanvas = sample.condition.type !== "Clean" && sample.corsOk;
+          if (useCanvas) {
+            imgEl.classList.add("hidden");
+            canvasEl.classList.remove("hidden");
+            renderCorruptedToCanvas(
+              sample.img,
+              canvasEl,
+              sample.condition,
+              sample.seedInt,
+            );
+            // Store compact data URL for report thumbnail
+            sample.thumbUrl = canvasEl.toDataURL("image/jpeg", 0.65);
+          } else {
+            canvasEl.classList.add("hidden");
+            imgEl.classList.remove("hidden");
+            imgEl.src = sample.img.src;
+            sample.thumbUrl = sample.url;
+          }
+
+          $("stimulus-caption").textContent =
+            state.config.conditionMode === "mixed"
+              ? `Trial #${idx + 1} · Condition hidden during classification`
+              : `Trial #${idx + 1} · Split: ${state.config.split}`;
+
+          renderCategoryBrowser();
+          $("category-browser").scrollTop = 0;
+
+          // Start timer after image paint so timing measures human judgment only
+          clearInterval(state.timerHandle);
+          $("trial-timer").textContent = "0.0 s";
+          requestAnimationFrame(() => {
+            state.trialStartMs = performance.now();
+            state.timerHandle = setInterval(() => {
+              const sec = (performance.now() - state.trialStartMs) / 1000;
+              $("trial-timer").textContent = `${sec.toFixed(1)} s`;
+            }, 100);
+            $("category-search").focus();
+          });
+        }
+
+        function submitCurrentTrial() {
+          if (state.selectedFineId === null) return;
+          const rtMs = Math.max(
+            1,
+            Math.round(performance.now() - state.trialStartMs),
+          );
+          clearInterval(state.timerHandle);
+
+          const sample = state.samples[state.currentIdx];
+          const predCls = state.classById.get(state.selectedFineId);
+          const trueCls = state.classById.get(sample.trueFineId);
+
+          state.results.push({
+            index: state.currentIdx + 1,
+            sample,
+            trueCls,
+            predCls,
+            fineCorrect: sample.trueFineId === predCls.id,
+            coarseCorrect: sample.trueCoarseId === predCls.coarseId,
+            rtMs,
+          });
+
+          state.currentIdx++;
+          if (state.currentIdx < state.samples.length) {
+            renderTrial();
+          } else {
+            renderReport();
+          }
+        }
+
+        // ---------- Report Generation ----------
+        function computeStats(rows) {
+          const n = rows.length;
+          const fineOk = rows.filter((r) => r.fineCorrect).length;
+          const coarseOk = rows.filter((r) => r.coarseCorrect).length;
+          const rts = rows.map((r) => r.rtMs);
+          return {
+            n,
+            fineOk,
+            coarseOk,
+            fineAcc: n ? (fineOk / n) * 100 : 0,
+            coarseAcc: n ? (coarseOk / n) * 100 : 0,
+            totalMs: rts.reduce((a, b) => a + b, 0),
+            meanMs: mean(rts),
+            medianMs: median(rts),
+          };
+        }
+
+        function renderBreakdownRows(tbodyId, groupedEntries) {
+          $(tbodyId).innerHTML = groupedEntries
+            .map(([label, rows]) => {
+              const st = computeStats(rows);
+              return `
+            <tr>
+              <td><strong>${esc(label)}</strong></td>
+              <td class="num">${st.n}</td>
+              <td class="num">${st.fineAcc.toFixed(1)}% (${st.fineOk}/${st.n})</td>
+              <td class="num">${st.coarseAcc.toFixed(1)}% (${st.coarseOk}/${st.n})</td>
+              <td class="num">${formatSec(st.meanMs)} s</td>
+              <td class="num">${formatSec(st.medianMs)} s</td>
+            </tr>`;
+            })
+            .join("");
+        }
+
+        function renderDetailTable() {
+          const rows =
+            state.detailFilter === "mistakes"
+              ? state.results.filter((r) => !r.fineCorrect)
+              : state.results;
+
+          if (!rows.length) {
+            $("detail-table-body").innerHTML =
+              `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:1rem;">No items match this filter.</td></tr>`;
+            return;
+          }
+
+          $("detail-table-body").innerHTML = rows
+            .map((r) => {
+              const badge = r.fineCorrect
+                ? `<span class="badge ok">Correct</span>`
+                : r.coarseCorrect
+                  ? `<span class="badge coarse">Coarse OK</span>`
+                  : `<span class="badge err">Mistake</span>`;
+
+              const trueName = r.trueCls
+                ? `${r.trueCls.displayName} (${r.trueCls.coarseName})`
+                : `ID ${r.sample.trueFineId}`;
+              const predName = r.predCls
+                ? `${r.predCls.displayName} (${r.predCls.coarseName})`
+                : "—";
+
+              return `
+            <tr>
+              <td class="num">${r.index}</td>
+              <td>
+                <img class="log-thumb" src="${esc(r.sample.thumbUrl)}" alt="">
+                <span>${esc(r.sample.filename)}</span>
+              </td>
+              <td>${esc(r.sample.condition.label)}</td>
+              <td>${esc(trueName)}</td>
+              <td>${esc(predName)}</td>
+              <td>${badge}</td>
+              <td class="num">${formatSec(r.rtMs)}</td>
+            </tr>`;
+            })
+            .join("");
+        }
+
+        function renderReport() {
+          clearInterval(state.timerHandle);
+          const st = computeStats(state.results);
+          const correctRts = state.results
+            .filter((r) => r.fineCorrect)
+            .map((r) => r.rtMs);
+          const wrongRts = state.results
+            .filter((r) => !r.fineCorrect)
+            .map((r) => r.rtMs);
+          const mistakes = st.n - st.fineOk;
+          const timestamp = new Date().toLocaleString();
+
+          $("header-status").textContent = `Completed (${st.n} judgments)`;
+          $("report-meta").innerHTML = `
+          <span><strong>Participant:</strong> ${esc(state.config.participantId)}</span>
+          <span><strong>Split:</strong> ${esc(state.config.split)}</span>
+          <span><strong>Seed:</strong> ${esc(state.config.seed)}</span>
+          <span><strong>Mode:</strong> ${state.config.conditionMode === "mixed" ? "Mixed Corruptions" : "Clean Only"}</span>
+          <span><strong>Date:</strong> ${esc(timestamp)}</span>
+        `;
+
+          $("kpi-grid").innerHTML = `
+          <div class="kpi">
+            <dt>Fine-Grained Accuracy</dt>
+            <dd>${st.fineAcc.toFixed(1)}%<small>${st.fineOk} / ${st.n} exact matches</small></dd>
+          </div>
+          <div class="kpi">
+            <dt>Coarse-Grained Accuracy</dt>
+            <dd>${st.coarseAcc.toFixed(1)}%<small>${st.coarseOk} / ${st.n} category matches</small></dd>
+          </div>
+          <div class="kpi">
+            <dt>Total Decision Time</dt>
+            <dd>${formatSec(st.totalMs)} s<small>${(st.totalMs / 60000).toFixed(2)} min total</small></dd>
+          </div>
+          <div class="kpi">
+            <dt>Mean / Median RT</dt>
+            <dd>${formatSec(st.meanMs)} s<small>Median: ${formatSec(st.medianMs)} s</small></dd>
+          </div>
+          <div class="kpi">
+            <dt>RT: Correct vs. Mistake</dt>
+            <dd>${correctRts.length ? formatSec(mean(correctRts)) + " s" : "—"}<small>Mistakes: ${wrongRts.length ? formatSec(mean(wrongRts)) + " s" : "—"}</small></dd>
+          </div>
+        `;
+
+          // Department Breakdown
+          const byDept = new Map();
+          state.results.forEach((r) => {
+            const d = r.trueCls ? r.trueCls.dept : "Other";
+            if (!byDept.has(d)) byDept.set(d, []);
+            byDept.get(d).push(r);
+          });
+          renderBreakdownRows(
+            "dept-breakdown-body",
+            Array.from(byDept.entries()).sort(),
+          );
+
+          // Corruption Breakdown (only if mixed mode)
+          const condSec = $("condition-breakdown-section");
+          if (state.config.conditionMode === "mixed") {
+            condSec.classList.remove("hidden");
+            const byCond = new Map();
+            state.results.forEach((r) => {
+              const key = r.sample.condition.type;
+              if (!byCond.has(key)) byCond.set(key, []);
+              byCond.get(key).push(r);
+            });
+            const order = ["Clean", ...CORRUPTION_TYPES];
+            const sorted = Array.from(byCond.entries()).sort(
+              (a, b) => order.indexOf(a[0]) - order.indexOf(b[0]),
+            );
+            renderBreakdownRows("condition-breakdown-body", sorted);
+          } else {
+            condSec.classList.add("hidden");
+          }
+
+          $("detail-summary").textContent =
+            `Detailed Per-Image Results & Mistakes (${st.n} judged, ${mistakes} mistake${mistakes === 1 ? "" : "s"})`;
+          state.detailFilter = "all";
+          $("filter-all-btn").setAttribute("aria-pressed", "true");
+          $("filter-err-btn").setAttribute("aria-pressed", "false");
+          renderDetailTable();
+
+          showView("report");
+        }
+
+        function exportCsv() {
+          const headers = [
+            "participant_id",
+            "seed",
+            "split",
+            "trial_index",
+            "image_path",
+            "condition_type",
+            "corruption_severity",
+            "true_fine_id",
+            "true_fine_name",
+            "true_coarse_id",
+            "true_coarse_name",
+            "department",
+            "pred_fine_id",
+            "pred_fine_name",
+            "pred_coarse_id",
+            "pred_coarse_name",
+            "fine_correct",
+            "coarse_correct",
+            "response_time_ms",
+          ];
+          const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+          const lines = [headers.join(",")];
+          for (const r of state.results) {
+            lines.push(
+              [
+                state.config.participantId,
+                state.config.seed,
+                state.config.split,
+                r.index,
+                r.sample.path,
+                r.sample.condition.type,
+                r.sample.condition.severity,
+                r.sample.trueFineId,
+                r.trueCls ? r.trueCls.name : "",
+                r.sample.trueCoarseId,
+                r.trueCls ? r.trueCls.coarseName : "",
+                r.trueCls ? r.trueCls.dept : "",
+                r.predCls ? r.predCls.id : "",
+                r.predCls ? r.predCls.name : "",
+                r.predCls ? r.predCls.coarseId : "",
+                r.predCls ? r.predCls.coarseName : "",
+                r.fineCorrect ? 1 : 0,
+                r.coarseCorrect ? 1 : 0,
+                r.rtMs,
+              ]
+                .map(q)
+                .join(","),
+            );
+          }
+          const blob = new Blob([lines.join("\n")], {
+            type: "text/csv;charset=utf-8;",
+          });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `human_study_${state.config.participantId}_seed${state.config.seed}.csv`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        }
+
+        // ---------- Event Wiring ----------
+        $("random-seed-btn").addEventListener("click", () => {
+          $("seed-input").value = String(
+            Math.floor(100000 + Math.random() * 900000),
+          );
+        });
+
+        $("setup-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const errBox = $("setup-error");
+          errBox.classList.add("hidden");
+
+          let baseUrl = $("base-url").value.trim();
+          if (!baseUrl.endsWith("/")) baseUrl += "/";
+
+          const config = {
+            participantId: $("participant-id").value.trim() || "P01",
+            seed: $("seed-input").value.trim() || "42",
+            count: Math.max(1, parseInt($("sample-count").value, 10) || 25),
+            split: $("split-select").value,
+            conditionMode: $("condition-mode").value,
+            showThumbs: $("show-thumbs").checked,
+            baseUrl,
+          };
+
+          state.config = config;
+          state.abortLoad = false;
+          state.results = [];
+          state.currentIdx = 0;
+          state.activeDept = "All";
+
+          showView("loading");
+          $("loading-status").textContent =
+            "Fetching classes.csv and split index…";
+          $("loading-progress").value = 0;
+
+          try {
+            const clsRes = await fetchTextWithFallback(
+              config.baseUrl,
+              "classes.csv",
+            );
+            config.baseUrl = clsRes.resolvedBase;
+            const splitRes = await fetchTextWithFallback(
+              config.baseUrl,
+              `${config.split}.txt`,
+            );
+
+            state.classes = parseClassesCsv(clsRes.text, config.baseUrl);
+            state.classById = new Map(state.classes.map((c) => [c.id, c]));
+            state.departments = Array.from(
+              new Set(state.classes.map((c) => c.dept)),
+            ).sort();
+
+            const allItems = parseSplitTxt(splitRes.text, config.baseUrl);
+            if (!state.classes.length || !allItems.length) {
+              throw new Error(
+                "Dataset metadata parsed as empty. Check the Base URL.",
+              );
+            }
+
+            const rng = mulberry32(
+              hashSeed(
+                `${config.seed}|${config.split}|${config.conditionMode}`,
+              ),
+            );
+            const sampled = shuffle(allItems, rng).slice(
+              0,
+              Math.min(config.count, allItems.length),
+            );
+            const conditioned = assignConditions(
+              sampled,
+              config.conditionMode,
+              rng,
+            );
+
+            const loaded = await preloadSamples(
+              conditioned,
+              config.conditionMode === "mixed",
+            );
+            if (state.abortLoad) return;
+            if (!loaded.length) {
+              throw new Error(
+                "No images could be loaded. Verify network access or Base URL.",
+              );
+            }
+
+            state.samples = loaded;
+            buildDeptTabs();
+            showView("trial");
+            renderTrial();
+          } catch (err) {
+            showView("setup");
+            errBox.textContent = `Could not start run: ${err.message}`;
+            errBox.classList.remove("hidden");
+          }
+        });
+
+        $("cancel-load-btn").addEventListener("click", () => {
+          state.abortLoad = true;
+          showView("setup");
+          $("header-status").textContent = "Cancelled";
+        });
+
+        $("category-search").addEventListener("input", () => {
+          state.focusedIdx = 0;
+          renderCategoryBrowser();
+        });
+
+        $("category-search").addEventListener("keydown", (e) => {
+          const btns = Array.from(
+            $("category-browser").querySelectorAll("button.class-option"),
+          );
+          if (!btns.length) return;
+
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            state.focusedIdx = Math.min(btns.length - 1, state.focusedIdx + 1);
+            applyKeyboardFocus(btns);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            state.focusedIdx = Math.max(0, state.focusedIdx - 1);
+            applyKeyboardFocus(btns);
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (e.shiftKey && state.selectedFineId !== null) {
+              submitCurrentTrial();
+            } else {
+              const target = btns[Math.max(0, state.focusedIdx)];
+              if (target) {
+                const id = parseInt(target.dataset.id, 10);
+                // Pressing Enter a second time on the same already-selected item advances
+                if (state.selectedFineId === id) {
+                  submitCurrentTrial();
+                } else {
+                  selectClass(id);
+                }
+              }
+            }
+          }
+        });
+
+        $("next-trial-btn").addEventListener("click", submitCurrentTrial);
+
+        $("finish-early-btn").addEventListener("click", () => {
+          if (!state.results.length) {
+            if (confirm("No images classified yet. Return to setup?")) {
+              clearInterval(state.timerHandle);
+              showView("setup");
+            }
+            return;
+          }
+          if (
+            confirm(
+              `End run now and generate report for the ${state.results.length} completed judgment(s)?`,
+            )
+          ) {
+            renderReport();
+          }
+        });
+
+        $("filter-all-btn").addEventListener("click", () => {
+          state.detailFilter = "all";
+          $("filter-all-btn").setAttribute("aria-pressed", "true");
+          $("filter-err-btn").setAttribute("aria-pressed", "false");
+          renderDetailTable();
+        });
+
+        $("filter-err-btn").addEventListener("click", () => {
+          state.detailFilter = "mistakes";
+          $("filter-all-btn").setAttribute("aria-pressed", "false");
+          $("filter-err-btn").setAttribute("aria-pressed", "true");
+          renderDetailTable();
+        });
+
+        $("print-btn").addEventListener("click", () => window.print());
+        $("csv-btn").addEventListener("click", exportCsv);
+        $("new-run-btn").addEventListener("click", () => {
+          showView("setup");
+          $("header-status").textContent = "Ready";
+        });
+      })();
+    </script>
+  </body>
+</html>
